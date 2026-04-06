@@ -824,10 +824,13 @@ export async function runCapability(params: {
     };
   }
 
-  // Skip image understanding when the primary model supports vision natively.
+  // Skip image understanding when the primary model supports vision natively,
+  // but only when no explicit preprocessing models are configured. If models are
+  // explicitly set (e.g. a dedicated OCR service), always run preprocessing.
   // The image will be injected directly into the model context instead.
   const activeProvider = params.activeModel?.provider?.trim();
-  if (capability === "image" && activeProvider) {
+  const hasExplicitModels = (config?.models?.length ?? 0) > 0;
+  if (capability === "image" && activeProvider && !hasExplicitModels) {
     const catalog = await loadModelCatalog({ config: cfg });
     const entry = findModelInCatalog(catalog, activeProvider, params.activeModel?.model ?? "");
     if (modelSupportsVision(entry)) {
